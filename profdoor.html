@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROFDOOR Enterprise — Otomatik Teklif & WhatsApp Cloud Panel</title>
+  <style>
+    :root {
+      --bg-0: #07080b;
+      --bg-1: #0e1016;
+      --bg-2: #151822;
+      --bg-3: #1c202d;
+      --gold: #d8b24c;
+      --gold-bright: #f2d479;
+      --gold-dim: rgba(216, 178, 76, 0.14);
+      --line: rgba(255, 255, 255, 0.08);
+      --line-gold: rgba(216, 178, 76, 0.35);
+      --text: #f4f6fa;
+      --muted: #9aa3b2;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg-0); color: var(--text); }
+    body {
+      background:
+        radial-gradient(900px 500px at 85% -5%, rgba(216, 178, 76, 0.13), transparent 60%),
+        radial-gradient(700px 420px at 10% 10%, rgba(56, 97, 198, 0.08), transparent 55%),
+        var(--bg-0);
+    }
+
+    /* App Shell */
+    .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+    @media (max-width: 1040px) { .app { grid-template-columns: 1fr; } .sidebar { display: none; } }
+
+    .sidebar {
+      background: rgba(14, 16, 22, 0.92);
+      border-right: 1px solid var(--line);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(216, 178, 76, 0.14), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--line-gold);
+    }
+    .brand-box img { width: 46px; height: 46px; object-fit: contain; border-radius: 8px; background: #000; padding: 2px; }
+    .brand-box strong { display: block; font-size: 15px; letter-spacing: 1px; color: var(--gold-bright); }
+    .brand-box span { font-size: 11px; color: var(--muted); }
+
+    .nav-group-title { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); padding: 0 10px 6px; }
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: 0.18s ease;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--bg-2); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(216, 178, 76, 0.18), rgba(216, 178, 76, 0.04));
+      color: var(--gold-bright);
+      border-color: var(--line-gold);
+    }
+    .badge {
+      background: var(--bg-3);
+      color: var(--gold);
+      border: 1px solid var(--line-gold);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .wa-card {
+      margin-top: auto;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+    }
+    .wa-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; }
+    .pulse {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--ok);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+      70% { box-shadow: 0 0 0 9px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .wa-card p { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+    /* Main */
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      position: sticky; top: 0; z-index: 15;
+      height: 68px; padding: 0 26px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      background: rgba(7, 8, 11, 0.78);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-left h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .topbar-left span { font-size: 12px; color: var(--muted); }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+    .content { padding: 24px 26px 46px; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: linear-gradient(180deg, rgba(28, 32, 45, 0.72), rgba(14, 16, 22, 0.92));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
+    .kpi-val { margin-top: 8px; font-size: 24px; font-weight: 800; color: var(--gold-bright); }
+    .kpi-sub { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+
+    /* Cards & Controls */
+    .panel {
+      background: rgba(20, 24, 34, 0.85);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .panel-head h2 { margin: 0; font-size: 15px; color: var(--gold-bright); }
+
+    .studio-grid { display: grid; grid-template-columns: 430px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1180px) { .studio-grid { grid-template-columns: 1fr; } }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .span-2 { grid-column: 1 / -1; }
+    label { display: block; font-size: 11.5px; color: #c7ceda; margin-bottom: 5px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--bg-1); color: var(--text); font-size: 13.5px;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(216, 178, 76, 0.14); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 15px; border-radius: 10px; border: 1px solid transparent;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s ease;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: #111318;
+      box-shadow: 0 8px 20px rgba(216, 178, 76, 0.22);
+    }
+    .btn-gold:hover { transform: translateY(-1px); }
+    .btn-ghost { background: var(--bg-2); color: var(--text); border-color: var(--line); }
+    .btn-ghost:hover { border-color: var(--line-gold); }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+
+    .webhook-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, rgba(216, 178, 76, 0.11), rgba(14, 16, 22, 0.7));
+      border: 1px dashed var(--line-gold);
+    }
+    .webhook-box .title { font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: var(--gold-bright); margin-bottom: 8px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); }
+    table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.tbl th, table.tbl td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+    table.tbl th { background: var(--bg-2); color: var(--gold-bright); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; }
+    table.tbl tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(34, 197, 94, 0.15); color: #86efac; }
+
+    /* Toast */
+    .toast {
+      position: fixed; right: 22px; bottom: 22px; z-index: 99;
+      background: var(--bg-2); border: 1px solid var(--line-gold); color: var(--text);
+      padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: none; }
+
+    /* PDF Document Preview */
+    .doc-frame {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 14px;
+      padding: 32px 36px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      border: 1px solid #e5e7eb;
+    }
+    .doc-top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 16px; margin-bottom: 18px; border-bottom: 3px solid var(--gold);
+    }
+    .doc-brand { display: flex; align-items: center; gap: 14px; }
+    .doc-brand img { height: 70px; background: #0f1115; border-radius: 6px; padding: 3px; }
+    .doc-brand h2 { margin: 0; font-size: 25px; letter-spacing: 1px; color: #111827; }
+    .doc-brand p { margin: 2px 0 0; font-size: 11px; font-weight: 800; color: #8f6b10; letter-spacing: 0.5px; }
+    .doc-meta { text-align: right; font-size: 12px; }
+    .doc-tag { display: inline-block; background: #111827; color: var(--gold-bright); padding: 5px 11px; border-radius: 5px; font-weight: 800; font-size: 11px; margin-bottom: 6px; }
+
+    .doc-tbl, .doc-items, .doc-totals, .doc-sign { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+    .doc-tbl td { border: 1px solid #d1d5db; padding: 7px 10px; }
+    .doc-tbl .k { background: #f3f4f6; font-weight: 700; width: 18%; }
+    .doc-items th { background: #111827; color: var(--gold-bright); padding: 9px 10px; text-align: left; border: 1px solid #111827; }
+    .doc-items td { border: 1px solid #d1d5db; padding: 9px 10px; }
+    .doc-items .sec td { background: #fef9e7; color: #7c5c0a; font-weight: 800; font-size: 11px; }
+    .r { text-align: right !important; }
+    .c { text-align: center !important; }
+
+    .doc-totals-wrap { display: flex; justify-content: flex-end; }
+    .doc-totals { width: 320px; }
+    .doc-totals td { border: 1px solid #d1d5db; padding: 7px 10px; }
+    .doc-totals tr.grand td { background: #111827; color: var(--gold-bright); font-weight: 800; font-size: 13.5px; }
+
+    .doc-terms { border: 1px solid #d1d5db; border-radius: 6px; padding: 10px 13px; font-size: 9.4px; line-height: 1.45; color: #374151; margin-bottom: 12px; }
+    .doc-terms ul { margin: 5px 0 0; padding-left: 16px; }
+    .doc-iban { border-left: 4px solid var(--gold); background: #f9fafb; padding: 9px 13px; font-size: 11.2px; margin-bottom: 14px; }
+    .doc-sign td { border: 1px solid #d1d5db; width: 50%; height: 128px; vertical-align: top; text-align: center; padding: 9px; font-weight: 700; font-size: 11.2px; }
+    .doc-stamp img { height: 66px; margin-top: 6px; background: #111827; border-radius: 5px; padding: 2px; }
+
+    @media print {
+      .sidebar, .topbar, .kpi-grid, .studio-grid > .panel, .toast { display: none !important; }
+      .app, .main, .content, .studio-grid { display: block !important; padding: 0; margin: 0; max-width: 100%; }
+      body { background: #fff; }
+      .doc-frame { box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <img src="1769082399638_profdoor_page-0001.jpg" alt="Profdoor" onerror="this.style.display='none'" />
+        <div>
+          <strong>PROFDOOR</strong>
+          <span>Enterprise Quote OS</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Yönetim</div>
+        <button class="nav-btn active" data-page="studio" onclick="openPage('studio')">
+          <span>Teklif & PDF Stüdyosu</span>
+        </button>
+        <button class="nav-btn" data-page="logs" onclick="openPage('logs')">
+          <span>Gelen Mesajlar</span>
+          <span class="badge" id="sideLogCount">0</span>
+        </button>
+        <button class="nav-btn" data-page="settings" onclick="openPage('settings')">
+          <span>Fiyat, Kur & IBAN</span>
+        </button>
+      </div>
+
+      <div class="wa-card">
+        <div class="wa-status"><span class="pulse"></span> WhatsApp Business API</div>
+        <p>Webhook pipeline hazır. Ölçü mesajı geldiğinde teklif no otomatik artar ve kayda düşer.</p>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle">Teklif & PDF Stüdyosu</h1>
+          <span id="pageSub">Endüstriyel seksiyonel kapı otomatik fiyatlandırma ve PDF çıktısı</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" onclick="exportJson()">JSON Yedek</button>
+          <button class="btn btn-gold" onclick="window.print()">PDF Yazdır / Kaydet</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Toplam Teklif</div>
+            <div class="kpi-val" id="kpiTotalCount">0</div>
+            <div class="kpi-sub">Kayıtlı WhatsApp talebi</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Son Kapı Alanı</div>
+            <div class="kpi-val" id="kpiArea">25,00 m²</div>
+            <div class="kpi-sub">Genişlik × Yükseklik</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">m² Birim Fiyat</div>
+            <div class="kpi-val" id="kpiRate">58,12 €</div>
+            <div class="kpi-sub">Referans: 5000×5000[cite: 1]</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Son Genel Toplam</div>
+            <div class="kpi-val" id="kpiGrand">2.139,70 €</div>
+            <div class="kpi-sub">KDV dahil tutar[cite: 1]</div>
+          </div>
+        </section>
+
+        <!-- STUDIO -->
+        <section id="page-studio" class="page active">
+          <div class="studio-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Teklif Parametreleri</h2>
+                <span class="pill">Canlı</span>
+              </div>
+              <div class="form-grid">
+                <div class="span-2">
+                  <label>Ölçü & Yataklama Mesajı</label>
+                  <input id="rawInput" value="5000x5000 / 1000hl" oninput="calc(false)" />
+                </div>
+                <div>
+                  <label>WhatsApp Adı (Müşteri Firma)</label>
+                  <input id="waName" value="Sabır Muhammed Balcı" oninput="calc(false)" />
+                </div>
+                <div>
+                  <label>Gönderen Telefon</label>
+                  <input id="waPhone" placeholder="+90 5xx xxx xx xx" oninput="calc(false)" />
+                </div>
+                <div>
+                  <label>RAL Renk</label>
+                  <select id="ralSelect" onchange="calc(false)">
+                    <option value="RAL 9002 - BEYAZ">RAL 9002 - BEYAZ</option>
+                    <option value="RAL 9006 - GRİ">RAL 9006 - GRİ</option>
+                    <option value="RAL 7016 - ANTRASİT">RAL 7016 - ANTRASİT</option>
+                    <option value="RAL 9005 - SİYAH">RAL 9005 - SİYAH</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Motor Paketi</label>
+                  <select id="motorSelect" onchange="calc(false)">
+                    <option value="flexi">Flexi Force 380V Encoderli (300 €)</option>
+                    <option value="none">Motorsuz / Manuel (0 €)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Teklif No</label>
+                  <input id="quoteNo" type="number" value="39" min="1" oninput="calc(false)" />
+                </div>
+                <div>
+                  <label>Tarih</label>
+                  <input id="quoteDate" value="25.12.2026" oninput="calc(false)" />
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-gold" onclick="calc(true)">Teklifi Kaydet & No Artır</button>
+                <button class="btn btn-ghost" onclick="window.print()">PDF Al</button>
+              </div>
+
+              <div class="webhook-box">
+                <div class="title">WHATSAPP WEBHOOK SİMÜLATÖRÜ</div>
+                <div class="form-grid">
+                  <input id="simSender" placeholder="Gönderen adı (örn: Mehmet)" />
+                  <input id="simMsg" placeholder="Mesaj (örn: 6000x4500 / 1000hl)" />
+                </div>
+                <div class="btn-row" style="margin-top:10px;">
+                  <button class="btn btn-ghost" onclick="simulateWebhook()">Gelen Mesajı İşle</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="doc-frame">
+              <div class="doc-top">
+                <div class="doc-brand">
+                  <img src="1769082399638_profdoor_page-0001.jpg" alt="Profdoor Logo" onerror="this.style.display='none'" />
+                  <div>
+                    <h2>PROFDOOR</h2>
+                    <p>PROFESYONEL GARAJ & ENDÜSTRİYEL KAPI SİSTEMLERİ</p>
+                  </div>
+                </div>
+                <div class="doc-meta">
+                  <div class="doc-tag">FİYAT TEKLİFİ</div><br>
+                  No: <b id="dNo">39</b> &nbsp;|&nbsp; Tarih: <b id="dDate">25.12.2026</b>
+                </div>
+              </div>
+
+              <table class="doc-tbl">
+                <tr>
+                  <td class="k">Müşteri Firma</td>
+                  <td id="dCust">Sabır Muhammed Balcı</td>
+                  <td class="k">Net Alan</td>
+                  <td id="dArea">25,00 m²</td>
+                </tr>
+                <tr>
+                  <td class="k">Yetkili / Tel</td>
+                  <td id="dPhone">-</td>
+                  <td class="k">Geçerlilik</td>
+                  <td>Gün İçi Mesai Saati</td>
+                </tr>
+              </table>
+
+              <table class="doc-items">
+                <thead>
+                  <tr>
+                    <th>KAPI ÖLÇÜ, YATAKLAMA & RENK</th>
+                    <th class="c" style="width:65px;">ADET</th>
+                    <th class="r" style="width:115px;">BİRİM</th>
+                    <th class="r" style="width:115px;">TOPLAM</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td id="dDoor">5000 X 5000 - HL 1000 - RAL 9002 - BEYAZ END. SEKSİYONEL KAPI SET</td>
+                    <td class="c">1</td>
+                    <td class="r" id="dDoorP">1.453,08 €</td>
+                    <td class="r" id="dDoorT">1.453,08 €</td>
+                  </tr>
+                  <tr class="sec"><td colspan="4">MOTOR</td></tr>
+                  <tr>
+                    <td id="dMotor">FLEXİ FORCE 380 V END. MOTOR SET ENCODERLİ</td>
+                    <td class="c" id="dMotorQ">1</td>
+                    <td class="r" id="dMotorP">300,00 €</td>
+                    <td class="r" id="dMotorT">300,00 €</td>
+                  </tr>
+                  <tr class="sec"><td colspan="4">AKSESUAR</td></tr>
+                  <tr>
+                    <td>PNÖMATİK EMNİYET SİSTEMİ SET</td>
+                    <td class="c">1</td>
+                    <td class="r" id="dAccP">30,00 €</td>
+                    <td class="r" id="dAccT">30,00 €</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="doc-totals-wrap">
+                <table class="doc-totals">
+                  <tr><td>Ara Toplam</td><td class="r" id="dSub">1.783,08 €</td></tr>
+                  <tr><td>KDV (%<span id="dVatR">20</span>)</td><td class="r" id="dVat">356,62 €</td></tr>
+                  <tr class="grand"><td>GENEL TOPLAM</td><td class="r" id="dGrand">2.139,70 €</td></tr>
+                  <tr id="dTlRow" style="display:none;"><td>Tahmini TL Karşılığı</td><td class="r" id="dTl">-</td></tr>
+                </table>
+              </div>
+
+              <div class="doc-terms">
+                <b>TİCARİ YÜKÜMLÜLÜKLER</b>
+                <ul>
+                  <li>Sevk günü KDV ve kur şartları geçerlidir; onaylanan teklifler ödemeyle imalata alınır.</li>
+                  <li>Nakliye bölgesel olarak alıcıya aittir; WhatsApp onayı, kaşe/imza veya ödeme ile teklif kabul sayılır.</li>
+                  <li>Uyuşmazlıklarda Konya mahkeme ve icra daireleri yetkilidir.</li>
+                </ul>
+              </div>
+
+              <div class="doc-iban">
+                <b>HESAP NUMARALARI:</b><br>
+                1) Baba Hesabı: <span id="dIban1">TR00 0000 0000 0000 0000 0000 00</span><br>
+                2) Senin Hesabın: <span id="dIban2">TR00 0000 0000 0000 0000 0000 00</span>
+              </div>
+
+              <table class="doc-sign">
+                <tr>
+                  <td>SİPARİŞ VEREN FİRMA<br>KAŞE - İMZA</td>
+                  <td>
+                    ÜRETİCİ FİRMA (PROFDOOR)<br>KAŞE - İMZA
+                    <div class="doc-stamp">
+                      <img src="1769082399638_profdoor_page-0001.jpg" alt="Kaşe" onerror="this.style.display='none'" />
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOGS -->
+        <section id="page-logs" class="page">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Gelen Mesaj & Teklif Kayıtları</h2>
+              <div class="btn-row" style="margin:0;">
+                <input id="searchInput" placeholder="İsim, telefon veya ölçü ara..." oninput="renderLogs()" style="width:240px;" />
+                <button class="btn btn-ghost" onclick="exportCsv()">CSV İndir</button>
+                <button class="btn btn-danger" onclick="clearLogs()">Geçmişi Sil</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>No</th><th>Saat</th><th>WhatsApp Adı</th><th>Telefon</th><th>Mesaj</th><th>Toplam</th><th>İşlem</th></tr>
+                </thead>
+                <tbody id="logRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="page-settings" class="page">
+          <div class="panel" style="max-width:740px;">
+            <div class="panel-head"><h2>Fiyatlandırma, Kur & IBAN Ayarları</h2></div>
+            <div class="form-grid">
+              <div><label>m² Birim Fiyat (€)</label><input id="cfgM2" type="number" step="0.01" value="58.1232" /></div>
+              <div><label>Motor Fiyatı (€)</label><input id="cfgMotor" type="number" step="0.01" value="300" /></div>
+              <div><label>Emniyet Seti (€)</label><input id="cfgAcc" type="number" step="0.01" value="30" /></div>
+              <div><label>KDV Oranı (%)</label><input id="cfgVat" type="number" step="1" value="20" /></div>
+              <div><label>EUR/TRY Kuru (0 = Gizle)</label><input id="cfgEurTry" type="number" step="0.01" value="0" /></div>
+              <div><label>Başlangıç Teklif No</label><input id="cfgStartNo" type="number" value="39" /></div>
+              <div class="span-2"><label>1. IBAN (Baba)</label><input id="cfgIban1" value="TR00 0000 0000 0000 0000 0000 00 (Eklenecek)" /></div>
+              <div class="span-2"><label>2. IBAN (Sen)</label><input id="cfgIban2" value="TR00 0000 0000 0000 0000 0000 00 (Eklenecek)" /></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-gold" onclick="saveSettings()">Ayarları Kaydet & Uygula</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const LOG_KEY = "profdoor_ent_logs_v1";
+    const NO_KEY = "profdoor_ent_no_v1";
+    const eur = n => n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    const trl = n => n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function openPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === name));
+      document.getElementById("page-" + name).classList.add("active");
+      const meta = {
+        studio: ["Teklif & PDF Stüdyosu", "Endüstriyel seksiyonel kapı otomatik fiyatlandırma ve PDF çıktısı"],
+        logs: ["Gelen Mesajlar", "WhatsApp üzerinden gelen ölçü talepleri ve teklif geçmişi"],
+        settings: ["Fiyat, Kur & IBAN", "Birim fiyatlar, KDV oranı, döviz kuru ve hesap numaraları"]
+      }[name];
+      document.getElementById("pageTitle").textContent = meta[0];
+      document.getElementById("pageSub").textContent = meta[1];
+    }
+
+    function parseDims(msg) {
+      const m = msg.match(/(\d{3,5})\s*[xX×*]\s*(\d{3,5})/);
+      const hl = msg.match(/(\d{2,4})\s*hl|hl\s*(\d{2,4})/i);
+      return { w: m ? +m[1] : 5000, h: m ? +m[2] : 5000, hl: hl ? (hl[1] || hl[2]) : "1000" };
+    }
+
+    function getCfg() {
+      return {
+        m2: parseFloat(cfgM2.value) || 58.1232,
+        motor: parseFloat(cfgMotor.value) || 300,
+        acc: parseFloat(cfgAcc.value) || 30,
+        vat: (parseFloat(cfgVat.value) || 20) / 100,
+        eurTry: parseFloat(cfgEurTry.value) || 0,
+        iban1: cfgIban1.value,
+        iban2: cfgIban2.value
+      };
+    }
+
+    function saveSettings() {
+      const s = parseInt(cfgStartNo.value, 10);
+      if (s) { quoteNo.value = s; localStorage.setItem(NO_KEY, String(s)); }
+      calc(false);
+      toast("Ayarlar güncellendi.");
+    }
+
+    function getLogs() {
+      try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch { return []; }
+    }
+
+    function renderLogs() {
+      const q = (searchInput?.value || "").toLowerCase();
+      const all = getLogs();
+      const rows = all.filter(x => [x.no, x.waName, x.phone, x.raw].some(v => String(v).toLowerCase().includes(q)));
+      sideLogCount.textContent = all.length;
+      kpiTotalCount.textContent = all.length;
+      logRows.innerHTML = rows.length ? rows.map((r, i) => `
+        <tr>
+          <td>#${r.no}</td><td>${r.time}</td><td>${r.waName}</td><td>${r.phone}</td>
+          <td>${r.raw}</td><td>${r.totalText}</td>
+          <td><button class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" onclick="loadLog(${i})">Aç</button></td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" style="color:var(--muted);">Kayıt bulunamadı.</td></tr>`;
+    }
+
+    function loadLog(i) {
+      const r = getLogs()[i];
+      if (!r) return;
+      rawInput.value = r.raw; waName.value = r.waName;
+      waPhone.value = r.phone === "-" ? "" : r.phone;
+      quoteNo.value = r.no; quoteDate.value = r.date;
+      calc(false); openPage("studio");
+    }
+
+    function simulateWebhook() {
+      waName.value = simSender.value.trim() || "WhatsApp Müşterisi";
+      rawInput.value = simMsg.value.trim() || "5000x5000 / 1000hl";
+      calc(true);
+      toast("Webhook mesajı işlendi ve kaydedildi.");
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(getLogs(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "profdoor_yedek.json"; a.click();
+    }
+
+    function exportCsv() {
+      const lines = ["No,Saat,WhatsAppAd,Telefon,Mesaj,Tarih,Toplam"];
+      getLogs().forEach(r => lines.push(`"${r.no}","${r.time}","${r.waName}","${r.phone}","${r.raw}","${r.date}","${r.totalText}"`));
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "profdoor_teklifler.csv"; a.click();
+    }
+
+    function clearLogs() {
+      localStorage.removeItem(LOG_KEY); localStorage.removeItem(NO_KEY);
+      quoteNo.value = 39; renderLogs(); toast("Geçmiş temizlendi.");
+    }
+
+    function calc(save = false) {
+      const cfg = getCfg();
+      const raw = rawInput.value.trim();
+      const name = waName.value.trim() || "WhatsApp Müşterisi";
+      const phone = waPhone.value.trim() || "-";
+      const no = parseInt(quoteNo.value, 10) || 39;
+      const date = quoteDate.value.trim() || "25.12.2026";
+      const { w, h, hl } = parseDims(raw);
+      const area = (w / 1000) * (h / 1000);
+      const doorP = area * cfg.m2;
+      const hasMotor = motorSelect.value === "flexi";
+      const motorP = hasMotor ? cfg.motor : 0;
+      const sub = doorP + motorP + cfg.acc;
+      const vat = sub * cfg.vat;
+      const grand = sub + vat;
+
+      dNo.textContent = no; dDate.textContent = date; dCust.textContent = name; dPhone.textContent = phone;
+      const areaStr = area.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " m²";
+      dArea.textContent = areaStr;
+      dDoor.textContent = `${w} X ${h} - HL ${hl} - ${ralSelect.value} END. SEKSİYONEL KAPI SET`;
+      dDoorP.textContent = eur(doorP); dDoorT.textContent = eur(doorP);
+      dMotorQ.textContent = hasMotor ? 1 : 0; dMotorP.textContent = eur(motorP); dMotorT.textContent = eur(motorP);
+      dAccP.textContent = eur(cfg.acc); dAccT.textContent = eur(cfg.acc);
+      dSub.textContent = eur(sub); dVatR.textContent = Math.round(cfg.vat * 100); dVat.textContent = eur(vat); dGrand.textContent = eur(grand);
+      dIban1.textContent = cfg.iban1; dIban2.textContent = cfg.iban2;
+
+      if (cfg.eurTry > 0) { dTlRow.style.display = ""; dTl.textContent = trl(grand * cfg.eurTry); }
+      else { dTlRow.style.display = "none"; }
+
+      kpiArea.textContent = areaStr; kpiRate.textContent = eur(cfg.m2); kpiGrand.textContent = eur(grand);
+
+      if (save) {
+        const list = getLogs();
+        const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+        list.unshift({ no, time, waName: name, phone, raw, date, totalText: eur(grand) });
+        localStorage.setItem(LOG_KEY, JSON.stringify(list));
+        const next = no + 1;
+        localStorage.setItem(NO_KEY, String(next));
+        quoteNo.value = next;
+        renderLogs();
+        toast(`#${no} teklif kaydedildi.`);
+      }
+    }
+
+    const savedNo = localStorage.getItem(NO_KEY);
+    if (savedNo) quoteNo.value = savedNo;
+    calc(false);
+    renderLogs();
+  </script>
+</body>
+</html>
+
